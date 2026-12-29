@@ -52,16 +52,23 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden
 function setStatus(message,kind='muted'){const el=$('#dataStatus');if(!el)return;el.textContent=message;el.dataset.kind=kind}
 function localStamp(d=new Date()){return new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'medium',hour12:false}).format(d)}
 function parseKmaRows(raw){
-  const text=String(raw||'').replace(/^\uFEFF/,'');
-  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#')&&!/^TM\s+STN/i.test(x));
-  const rows=[];
-  for(const line of lines){
-    let a=line.includes(',')?line.split(',').map(x=>x.trim()):line.split(/\s+/);
-    if(a.length<14)continue;
-    const row={tm:a[0],stn:a[1],wd:a[2],ws:a[3],ta:a[11],td:a[12],hm:a[13],rn:a[17]};
-    if(/^\d{10,12}$/.test(row.tm)&&Number.isFinite(Number(row.stn)))rows.push(row);
-  }
-  return rows;
+  const text=String(raw||'').replace(/^\\uFEFF/,'').trim();
+  try{
+    const parsed=JSON.parse(text);
+    const found=[];
+    const visit=value=>{
+      if(Array.isArray(value)){value.forEach(visit);return}
+      if(value&&typeof value==='object'){
+        const keys=Object.keys(value).reduce((m,k)=>(m[k.toUpperCase()]=value[k],m),{});
+        if(keys.TM!==undefined&&keys.STN!==undefined&&keys.TA!==undefined){
+          found.push({tm:String(keys.TM),stn:String(keys.STN),ta:keys.TA,td:keys.TD,hm:keys.HM,ws:keys.WS,wd:keys.WD,rn:keys.RN});
+        }
+        Object.values(value).forEach(v=>{if(v&&typeof v==='object')visit(v)});
+      }
+    };
+    visit(parsed);
+    return found;
+  }catch(_){return []}
 }
 function displayNum(v,unit,digits=1){const n=Number(v);return Number.isFinite(n)?n.toFixed(digits)+unit:'자료 없음'}
 function explainApiError(err){
@@ -78,9 +85,10 @@ async function loadSurface(){
   setStatus(region+' 지상관측 자료 요청 중…','loading');
   $('#heroDesc').textContent='기상청 ASOS 시간관측 자료를 조회하고 있습니다.';
   const url=new URL(API_BASE);
-  url.searchParams.set('tm','');
+  // tm omitted: the API uses the latest available observation when tm is absent.
   url.searchParams.set('stn',String(STATIONS[region]));
   url.searchParams.set('help','0');
+  url.searchParams.set('disp','1');
   url.searchParams.set('authKey',key);
   try{
     const res=await fetch(url.toString(),{method:'GET',cache:'no-store'});
