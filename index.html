@@ -117,9 +117,9 @@ async function loadSurface(){
 $('#date').textContent=new Intl.DateTimeFormat('ko-KR',{dateStyle:'full'}).format(new Date())+' · 한국 표준시 기준 화면';
 $('#apiKey').value=sessionStorage.getItem('kwl_api_key')||'';
 if($('#apiKey').value)setStatus('이 탭에서 인증키가 유지됩니다. 새 탭/브라우저를 열면 다시 입력해야 합니다.','muted');
-$('#saveKey').onclick=()=>{const k=$('#apiKey').value.trim();if(!k)return toast('인증키를 입력해 주세요.');sessionStorage.setItem('kwl_api_key',k);toast('현재 탭에 인증키를 저장했습니다.');loadSurface()};
-$('#clearKey').onclick=()=>{sessionStorage.removeItem('kwl_api_key');$('#apiKey').value='';$('#heroTemp').textContent='--°C';$('#surfaceValue').textContent='--°C';$('#heroDesc').textContent='인증키가 삭제되었습니다.';setStatus('인증키가 현재 탭에서 삭제되었습니다.','muted');toast('인증키 삭제 완료')};
-$('#apiOpen').onclick=()=>$('#settings').scrollIntoView({behavior:'smooth'});
+$('#saveKey').onclick=()=>{const k=$('#apiKey').value.trim();if(!k)return toast('인증키를 입력해 주세요.');sessionStorage.setItem('kwl_api_key',k);$('#keyStatus').textContent='인증키가 현재 탭에 저장되었습니다. 실제 관측자료를 요청합니다.';toast('인증키 저장 완료 · 관측자료 요청 중');loadSurface()};
+$('#clearKey').onclick=()=>{sessionStorage.removeItem('kwl_api_key');$('#keyStatus').textContent='인증키가 삭제되었습니다.';$('#apiKey').value='';$('#heroTemp').textContent='--°C';$('#surfaceValue').textContent='--°C';$('#heroDesc').textContent='인증키가 삭제되었습니다.';setStatus('인증키가 현재 탭에서 삭제되었습니다.','muted');toast('인증키 삭제 완료')};
+$('#apiOpen').onclick=()=>{const target=$('#settings');target.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#apiKey').focus({preventScroll:true}),350)};
 $('#refresh').onclick=()=>loadSurface();
 $('[data-scroll]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.scroll).scrollIntoView({behavior:'smooth'}));
 $('[data-detail]').forEach(b=>b.onclick=()=>{const n=b.dataset.detail;$('#modalTitle').textContent=n+' 데이터 연결 정보';const notes={'지상관측':'연결 API: kma_sfctm2.php (ASOS 시간자료). 현재 선택 지점의 실제 관측값을 조회합니다.','해양관측':'연결 후보 API: sea_obs.php 또는 kma_buoy.php. 해양 관측 지점·요소별 요청 설정이 추가로 필요합니다.','레이더':'레이더 파일목록·합성자료 API를 통해 시각별 영상/격자자료를 받아야 합니다.','위성':'천리안 2A호 파일목록·이미지 다운로드 API 연결이 필요합니다.','태풍':'typ_lst.php 및 typ_data.php로 태풍 목록과 분석·예측 정보를 조회할 수 있습니다.','예특보':'단기예보·기상특보 API를 별도로 연결해야 합니다.','항공기상':'METAR/SPECI 등 항공기상 API 연결이 필요합니다.'};$('#modalBody').textContent=(notes[n]||'공식 API 명세에 맞춘 연결 작업이 필요합니다.')+' 실제 연결되지 않은 항목은 수치나 상황을 임의로 표시하지 않습니다.';$('#modal').classList.remove('hidden')});
